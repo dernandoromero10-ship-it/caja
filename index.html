@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caja Registradora — Independiente</title>
+    <style>
+        /* Paleta de Colores: Blanco, Crema (#FDFBF7), Café Sutil (#8E7F73) y Carbón (#2C2623) */
+        * { 
+            box-sizing: border-box; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0; padding: 0; letter-spacing: -0.02em;
+        }
+        body { display: flex; height: 100vh; background-color: #FDFBF7; color: #2C2623; }
+        .productos-section { flex: 1.6; padding: 40px; overflow-y: auto; }
+        .titulo-seccion { font-size: 24px; font-weight: 500; margin-bottom: 30px; text-transform: lowercase; font-variant: small-caps; }
+        .grid-productos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 24px; }
+        .tarjeta-producto { background: #FFFFFF; border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; border: 1px solid #EFEAE4; transition: all 0.25s ease; }
+        .tarjeta-producto:hover { transform: translateY(-4px); border-color: #8E7F73; box-shadow: 0 10px 20px rgba(142, 127, 115, 0.05); }
+        .tarjeta-producto img { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; margin-bottom: 15px; background-color: #FDFBF7; }
+        .nombre-prod { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+        .precio { color: #8E7F73; font-size: 14px; }
+        
+        .cuenta-section { flex: 1; background: #FFFFFF; border-left: 1px solid #EFEAE4; display: flex; flex-direction: column; padding: 40px; }
+        .lista-pedido { flex: 1; overflow-y: auto; margin-top: 20px; }
+        .item-pedido { display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 0; border-bottom: 1px solid #FDFBF7; }
+        .item-detalles strong { font-size: 15px; font-weight: 500; }
+        .modificadores-elegidos { font-size: 12px; color: #8E7F73; display: block; margin-top: 4px; font-style: italic; }
+        .item-precio { font-size: 14px; font-weight: 500; }
+
+        /* Selector de método de pago */
+        .metodo-pago-container { margin-bottom: 20px; margin-top: 10px; }
+        .metodo-pago-label { font-size: 12px; color: #8E7F73; display: block; margin-bottom: 8px; text-transform: uppercase; font-weight: 500; letter-spacing: 0.05em; }
+        .radio-group { display: flex; gap: 12px; }
+        .radio-label { flex: 1; position: relative; cursor: pointer; }
+        .radio-label input { display: none; }
+        .radio-tile { display: block; background: #FDFBF7; border: 1px solid #EFEAE4; border-radius: 8px; padding: 12px; text-align: center; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .radio-label input:checked + .radio-tile { background: #2C2623; color: #FDFBF7; border-color: #2C2623; }
+        
+        .totales { border-top: 1px solid #EFEAE4; padding-top: 25px; }
+        .fila-total { display: flex; justify-content: space-between; font-size: 20px; font-weight: 500; margin-bottom: 25px; }
+        
+        /* Botón de envío dinámico */
+        .btn-cobrar { display: block; background: #2C2623; color: #FDFBF7; border: none; text-align: center; width: 100%; padding: 18px; font-size: 15px; border-radius: 8px; cursor: pointer; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; text-decoration: none; transition: background 0.2s ease; }
+        .btn-cobrar:hover { background: #8E7F73; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(44, 38, 35, 0.15); backdrop-filter: blur(4px); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-contenido { background: white; padding: 35px; border-radius: 16px; width: 90%; max-width: 400px; border: 1px solid #EFEAE4; }
+        .modal-contenido h3 { font-size: 18px; font-weight: 500; margin-bottom: 20px; }
+        .opcion-mod { margin: 14px 0; display: flex; justify-content: space-between; font-size: 14px; }
+        .opcion-mod label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .opcion-mod input[type="checkbox"] { accent-color: #8E7F73; }
+        .btn-confirmar { background: #8E7F73; color: white; border: none; padding: 14px; width: 100%; margin-top: 20px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="productos-section">
+        <h2 class="titulo-seccion">Menú</h2>
+        <div class="grid-productos" id="contenedor-productos"></div>
+    </div>
+
+    <div class="cuenta-section">
+        <h2 class="titulo-seccion">Pedido Actual</h2>
+        <div class="lista-pedido" id="lista-pedido"></div>
+        
+        <div class="metodo-pago-container">
+            <span class="metodo-pago-label">Método de pago</span>
+            <div class="radio-group">
+                <label class="radio-label">
+                    <input type="radio" name="metodo_pago" value="efectivo" checked onchange="actualizarBotonInterfaz()">
+                    <div class="radio-tile">Efectivo</div>
+                </label>
+                <label class="radio-label">
+                    <input type="radio" name="metodo_pago" value="tarjeta" onchange="actualizarBotonInterfaz()">
+                    <div class="radio-tile">Tarjeta (Point)</div>
+                </label>
+            </div>
+        </div>
+
+        <div class="totales">
+            <div class="fila-total">
+                <span>Total</span>
+                <span id="total-pago">$0.00</span>
+            </div>
+            <button type="button" class="btn-cobrar" id="btn-accion-caja" onclick="procesarEfectivoLocal()">Finalizar Pedido (Efectivo)</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-modificadores">
+        <div class="modal-contenido">
+            <h3 id="modal-titulo-producto">Modificadores</h3>
+            <div id="contenedor-modificadores"></div>
+            <button class="btn-confirmar" onclick="agregarAlCarritoConModificadores()">Agregar al pedido</button>
+        </div>
+    </div>
+
+    <script>
+        const productos = [
+            { id: 1, nombre: 'Espresso Americano', precio: 45, img: 'https://images.unsplash.com/photo-1510972527409-cac236c50d22?w=300', mods: [{id:'m1', nombre:'Shot Extra', precio: 15}, {id:'m2', nombre:'Jarabe de Vainilla', precio: 10}] },
+            { id: 2, nombre: 'Latte Macchiato', precio: 60, img: 'https://images.unsplash.com/photo-1541167760496-1628856ab772?w=300', mods: [{id:'m3', nombre:'Leche de Almendra', precio: 15}, {id:'m4', nombre:'Jarabe de Caramelo', precio: 10}] },
+            { id: 3, nombre: 'Croissant Mantequilla', precio: 55, img: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=300', mods: [{id:'m5', nombre:'Extra Caliente', precio: 0}] }
+        ];
+
+        let carrito = [];
+        let productoSeleccionadoTemporal = null;
+        let totalGlobal = 0;
+
+        const contenedorProd = document.getElementById('contenedor-productos');
+        productos.forEach(p => {
+            const div = document.createElement('div');
+            div.className = 'tarjeta-producto';
+            div.onclick = () => abrirModificadores(p);
+            div.innerHTML = `<img src="${p.img}"><div class="nombre-prod">${p.nombre}</div><div class="precio">$${p.precio}.00</div>`;
+            contenedorProd.appendChild(div);
+        });
+
+        function abrirModificadores(producto) {
+            productoSeleccionadoTemporal = producto;
+            if(producto.mods.length === 0) { agregarAlCarritoConModificadores([]); return; }
+            document.getElementById('modal-titulo-producto').innerText = producto.nombre;
+            const contenedorMods = document.getElementById('contenedor-modificadores');
+            contenedorMods.innerHTML = '';
+            producto.mods.forEach(m => {
+                contenedorMods.innerHTML += `<div class="opcion-mod"><label><input type="checkbox" value="${m.id}" data-precio="${m.precio}" data-nombre="${m.nombre}"> ${m.nombre}</label><span>+$${m.precio}</span></div>`;
+            });
+            document.getElementById('modal-modificadores').style.display = 'flex';
+        }
+
+        function agregarAlCarritoConModificadores() {
+            const checkboxes = document.querySelectorAll('#contenedor-modificadores input[type="checkbox"]:checked');
+            let extras = []; let precioExtra = 0;
+            checkboxes.forEach(cb => { extras.push(cb.getAttribute('data-nombre')); precioExtra += parseFloat(cb.getAttribute('data-precio')); });
+            
+            carrito.push({ 
+                nombre: productoSeleccionadoTemporal.nombre, 
+                precioTotal: productoSeleccionadoTemporal.precio + precioExtra, 
+                modificadores: extras 
+            });
+            
+            document.getElementById('modal-modificadores').style.display = 'none';
+            actualizarPantallaCuenta();
+        }
+
+        window.onclick = function(e) { if (e.target == document.getElementById('modal-modificadores')) document.getElementById('modal-modificadores').style.display = "none"; }
+
+        function actualizarPantallaCuenta() {
+            const lista = document.getElementById('lista-pedido'); lista.innerHTML = ''; 
+            totalGlobal = 0;
+            
+            carrito.forEach(item => {
+                totalGlobal += item.precioTotal;
+                const div = document.createElement('div'); div.className = 'item-pedido';
+                div.innerHTML = `<div class="item-detalles"><strong>${item.nombre}</strong>${item.modificadores.length > 0 ? `<span class="modificadores-elegidos">${item.modificadores.join(', ')}</span>` : ''}</div><span class="item-precio">$${item.precioTotal}.00</span>`;
+                lista.appendChild(div);
+            });
+            
+            document.getElementById('total-pago').innerText = `$${totalGlobal.toFixed(2)}`;
+            actualizarBotonInterfaz();
+        }
+
+        function actualizarBotonInterfaz() {
+            const metodo = document.querySelector('input[name="metodo_pago"]:checked').value;
+            const contenedorBoton = document.getElementById('btn-accion-caja');
+            
+            if (metodo === 'tarjeta' && totalGlobal > 0) {
+                // Al estar fuera de Google Sites, cambiamos el botón a un hipervínculo nativo que lanza Mercado Pago sin recargarse
+                const urlRetorno = window.location.href;
+                const urlMP = `mpago://point/payment?amount=${totalGlobal.toFixed(2)}&description=Venta_Mostrador&success_url=${encodeURIComponent(urlRetorno)}&back_url=${encodeURIComponent(urlRetorno)}`;
+                
+                contenedorBoton.outerHTML = `<a href="${urlMP}" class="btn-cobrar" id="btn-accion-caja" onclick="limpiarCarritoRetorno()">Cobrar con Point Blue ($${totalGlobal.toFixed(2)})</a>`;
+            } else {
+                // Modo efectivo normal
+                const textoBoton = `Finalizar Pedido (Efectivo) $${totalGlobal.toFixed(2)}`;
+                contenedorBoton.outerHTML = `<button type="button" class="btn-cobrar" id="btn-accion-caja" onclick="procesarEfectivoLocal()">${textoBoton}</button>`;
+            }
+        }
+
+        function procesarEfectivoLocal() {
+            if(carrito.length === 0) return alert("El carrito está vacío");
+            alert(`[VENTA EN EFECTIVO]\n\nOrden cobrada con éxito: $${totalGlobal.toFixed(2)}`);
+            limpiarCarritoRetorno();
+        }
+
+        function limpiarCarritoRetorno() {
+            // Se limpia el estado de la cuenta listo para el siguiente cobro
+            carrito = [];
+            actualizarPantallaCuenta();
+        }
+    </script>
+</body>
+</html>
